@@ -1,0 +1,116 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 80)) &&
+             data.preferredName is string && data.preferredName.size() <= 60 &&
+             data.preferredLanguage is string && data.preferredLanguage.size() >= 2 && data.preferredLanguage.size() <= 30 &&
+             data.selectedVoice is string && data.selectedVoice.size() >= 2 && data.selectedVoice.size() <= 30 &&
+             data.memoryEnabled is bool &&
+             data.speakerEnabled is bool &&
+             data.themeMode is string && data.themeMode in ['dark_purple_pink', 'midnight_violet', 'rose_velvet'] &&
+             data.rawAudioStorageEnabled is bool;
+    }
+
+    function isValidMemoryItem(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.category is string && data.category in ['PREFERRED_NAME', 'PREFERRED_LANGUAGE', 'INTEREST', 'CONVERSATION_PREFERENCE'] &&
+             data.label is string && data.label.size() >= 1 && data.label.size() <= 80 &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 300 &&
+             data.approved is bool;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(userId);
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'preferredName', 'preferredLanguage', 'selectedVoice',
+                         'memoryEnabled', 'speakerEnabled', 'themeMode', 'rawAudioStorageEnabled',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'preferredName', 'preferredLanguage', 'selectedVoice',
+                         'memoryEnabled', 'speakerEnabled', 'themeMode', 'rawAudioStorageEnabled',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'preferredName', 'preferredLanguage', 'selectedVoice',
+                         'memoryEnabled', 'speakerEnabled', 'themeMode', 'rawAudioStorageEnabled',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(userId);
+
+      match /memories/{memoryId} {
+        allow get: if isSignedIn() && request.auth.uid == userId && isValidId(userId) && isValidId(memoryId);
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         request.auth.uid == userId &&
+                         isValidId(userId) &&
+                         isValidId(memoryId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'category', 'label', 'content', 'approved', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'category', 'label', 'content', 'approved', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidMemoryItem(incoming());
+
+        allow update: if isSignedIn() &&
+                         request.auth.uid == userId &&
+                         isValidId(userId) &&
+                         isValidId(memoryId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidMemoryItem(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'category', 'label', 'content', 'approved', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(userId) && isValidId(memoryId);
+      }
+    }
+  }
+}

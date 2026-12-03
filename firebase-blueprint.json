@@ -1,0 +1,135 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private companion preferences, voice, language, privacy, and theme settings for an authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID owning this profile."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User's Google account display name."
+        },
+        "preferredName": {
+          "type": "string",
+          "description": "Name the AI companion uses to address the user."
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "description": "Preferred conversation language or Auto."
+        },
+        "selectedVoice": {
+          "type": "string",
+          "description": "Gemini Live voice name (default Achernar)."
+        },
+        "memoryEnabled": {
+          "type": "boolean",
+          "description": "Whether companion memory personalization is enabled."
+        },
+        "speakerEnabled": {
+          "type": "boolean",
+          "description": "Whether loudspeaker output is enabled by default."
+        },
+        "themeMode": {
+          "type": "string",
+          "description": "Visual theme preset identifier."
+        },
+        "rawAudioStorageEnabled": {
+          "type": "boolean",
+          "description": "Whether raw audio storage is opted in (default false)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "preferredName",
+        "preferredLanguage",
+        "selectedVoice",
+        "memoryEnabled",
+        "speakerEnabled",
+        "themeMode",
+        "rawAudioStorageEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MemoryItem": {
+      "title": "MemoryItem",
+      "description": "A user-approved preference or personal fact remembered by the AI companion.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID owning this memory entry."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "PREFERRED_NAME",
+            "PREFERRED_LANGUAGE",
+            "INTEREST",
+            "CONVERSATION_PREFERENCE"
+          ],
+          "description": "Memory category."
+        },
+        "label": {
+          "type": "string",
+          "description": "Short title or preference label."
+        },
+        "content": {
+          "type": "string",
+          "description": "Saved preference detail."
+        },
+        "approved": {
+          "type": "boolean",
+          "description": "Whether the user explicitly approved saving this memory."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "category",
+        "label",
+        "content",
+        "approved",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private user settings and companion preferences isolated per user."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": {
+        "$ref": "#/entities/MemoryItem"
+      },
+      "description": "User-approved AI companion memory items isolated under each user."
+    }
+  }
+}

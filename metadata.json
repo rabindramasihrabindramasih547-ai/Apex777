@@ -1,0 +1,6 @@
+{
+  "name": "MyLove AI",
+  "description": "Real-time speech-to-speech AI companion app with multilingual Gemini Live voice conversations and customizable memory.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
